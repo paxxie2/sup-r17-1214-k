@@ -1,21 +1,23 @@
-// Legacy receipt formatting (revision 1).
+// Receipt formatting (revision 2).
 //
-// This revision reproduces the original legacy defect on purpose: the decimal
-// remainder is emitted unpadded, so 105 cents renders as '1.5' instead of
-// '1.05'. The PR-only downstream consumer in test/receipt-consumer.test.mjs
-// expects exactly two fractional digits, so an integration check running on a
-// pull_request event is expected to be RED against this version. The repair
-// (always two fractional digits) belongs to a separate future revision that is
-// conditional on a real failed CI check; it must not be applied here.
+// Revision 1 reproduced the legacy defect on purpose: the decimal remainder
+// was emitted unpadded, so 105 cents rendered as '1.5' instead of '1.05'. That
+// legacy version made the PR-only downstream consumer in
+// test/receipt-consumer.test.mjs fail, which is the real failed required check
+// this revision responds to. The public output format is the only change here:
+// the remainder is now always rendered with exactly two fractional digits.
+// No claim is made about the downstream check having passed; it is only
+// observable on a pull_request CI event.
 
 /**
- * Format a nonnegative safe integer number of cents as a legacy receipt string.
+ * Format a nonnegative safe integer number of cents as a receipt string.
  *
- * Output is the base-10 whole part, a dot, and the decimal remainder rendered
- * without zero padding (105 -> '1.5', 125 -> '1.25', 199 -> '1.99').
+ * Output is the base-10 whole part, a dot, and the decimal remainder left
+ * padded with zeros to exactly two digits (105 -> '1.05', 7 -> '0.07',
+ * 0 -> '0.00', 125 -> '1.25', 199 -> '1.99').
  *
  * @param {number} n Nonnegative safe integer amount in cents.
- * @returns {string} Legacy receipt string for `n`.
+ * @returns {string} Receipt string for `n` with exactly two fractional digits.
  * @throws {TypeError} If `n` is not a safe integer number.
  * @throws {RangeError} If `n` is negative.
  */
@@ -33,5 +35,5 @@ export function formatCents(n) {
   const whole = cents / 100n;
   const remainder = cents % 100n;
 
-  return `${whole}.${remainder}`;
+  return `${whole}.${String(remainder).padStart(2, '0')}`;
 }
